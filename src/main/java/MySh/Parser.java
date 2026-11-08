@@ -4,9 +4,22 @@ import java.util.List;
 import java.util.ArrayList;
 
 class Parser {
+  public enum Mode {
+    NORMAL_MODE, STRONG_MODE, WEAK_MODE, ESCAPE_MODE, REDIRECT_MODE
+  };
+
+  private Mode mode = Mode.NORMAL_MODE;
+  private Mode backToMode = Mode.NORMAL_MODE;
+
+  public Mode getMode() {
+    return mode;
+  }
+
+  public Mode getBackToMode() {
+    return backToMode;
+  }
+
   String[] parse(String input) {
-    Mode mode = Mode.NORMAL_MODE;
-    Mode backToMode = Mode.NORMAL_MODE;
     StringBuilder arg = new StringBuilder();
     List<String> args = new ArrayList<>();
 

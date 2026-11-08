@@ -1,7 +1,6 @@
 package MySh;
 
 import java.io.File;
-import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.file.Files;
@@ -17,7 +16,25 @@ public final class Shell {
   private static InputStream in = System.in;
   private static PrintStream out = System.out;
 
+  public static InputStream getIn() {
+    return in;
+  }
+
+  public static PrintStream getOut() {
+    return out;
+  }
+
   private static boolean isOpen = true;
+
+  public static boolean isOpen() {
+    return isOpen;
+  }
+
+  public static void terminateSession() {
+    out.print(Chars.CTRL_D);
+    out.close();
+    isOpen = false;
+  }
 
   public final static Map<String, Command> builtInCommands = new HashMap<>() {
     {
@@ -68,32 +85,9 @@ public final class Shell {
     return null;
   }
 
-  private static void execute(String[] args) {
-    if (args.length == 0) {
-      return;
-    }
-
-    String cmd = args[0];
-
-    if (cmd.length() == 0) {
-      return;
-    }
-
-    boolean isBuildIn = builtInCommands.containsKey(cmd);
-
-    if (isBuildIn) {
-      Command command = builtInCommands.get(cmd);
-      command.run(args);
-    } else {
-      out.println("\r" + cmd + ": command not found");
-    }
-  }
-
-  private static String[] getCompletionList() {
+  public static String[] getCompletionList() {
     return new String[] {};
   }
-
-  private static StringBuilder input = new StringBuilder();
 
   public static void run(InputStream stdin, PrintStream stdout) {
     in = stdin;
@@ -102,76 +96,19 @@ public final class Shell {
     setRawMode();
 
     Parser parser = new Parser();
+    CommandExecutor executor = new CommandExecutor();
+
+    InputController reader = new InputController(parser, executor);
 
     int c;
 
     out.print("$ ");
     out.flush();
 
-    try {
-      while (isOpen) {
-        c = in.read();
-
-        if (c == -1) {
-          isOpen = false;
-          break;
-        }
-
-        if (c == Chars.CTRL_D) {
-          out.print(Chars.CTRL_D);
-          out.close();
-          break;
-        }
-
-        if (c == Chars.CTRL_C) {
-          out.print("\r\n\n$ ");
-          input.setLength(0);
-          continue;
-        }
-
-        if (c == Chars.BACKSPACE1 || c == Chars.BACKSPACE2) {
-          if (input.length() > 0) {
-            input.deleteCharAt(input.length() - 1);
-            out.print("\b \b");
-          }
-          continue;
-        }
-
-        if (c == Chars.RETURN) {
-          out.print("\r\n");
-          input.append('\n');
-
-          String[] args = parser.parse(input.toString());
-
-          input.setLength(0);
-
-          execute(args);
-
-          if (!isOpen) {
-            out.print(Chars.CTRL_D);
-            break;
-          }
-
-          out.print("\r\n" + "$ ");
-        } else if (c == Chars.TAB) {
-          if (getCompletionList().length > 0) {
-            out.write(Chars.BELL_SIGNAL);
-            out.flush();
-          } else {
-            String spaces = " ";
-            out.print(spaces);
-            input.append(spaces);
-          }
-        } else {
-          out.print((char) c);
-          input.append((char) c);
-        }
-      }
-    } catch (IOException ex) {
-      ex.printStackTrace();
-    } finally {
+    while (isOpen) {
       try {
-        in.close();
+        c = in.read();
+        reader.read(c);
       } catch (Exception e) {
         e.printStackTrace();
       }
