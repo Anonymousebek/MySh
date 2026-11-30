@@ -10,11 +10,16 @@ import java.util.HashMap;
 import java.util.Map;
 
 public final class Shell {
-  private Shell() {
-  }
+  private Shell() {}
 
   private static InputStream in = System.in;
   private static PrintStream out = System.out;
+  private static PrintStream err = System.err;
+  private static Path cwd = Path.of(System.getProperty("user.dir"));
+
+  public static Path getCwd() {
+    return cwd;
+  }
 
   public static InputStream getIn() {
     return in;
@@ -22,6 +27,10 @@ public final class Shell {
 
   public static PrintStream getOut() {
     return out;
+  }
+
+  public static PrintStream getErr() {
+    return err;
   }
 
   private static boolean isOpen = true;
@@ -49,6 +58,7 @@ public final class Shell {
         out.println("\r" + content);
       });
       put("type", new TypeCommand());
+      put("pwd", (args) -> out.print("\r" + cwd + "\n"));
     }
   };
 
@@ -56,7 +66,7 @@ public final class Shell {
     return builtInCommands.containsKey(cmd);
   }
 
-  private static void setRawMode() {
+  private static void enableRawMode() {
     Runtime.getRuntime().addShutdownHook(new Thread(() -> {
       try {
         String[] command = { "/bin/sh", "-c", "stty sane </dev/tty" };
@@ -93,7 +103,7 @@ public final class Shell {
     in = stdin;
     out = stdout;
 
-    setRawMode();
+    enableRawMode();
 
     Parser parser = new Parser();
     CommandExecutor executor = new CommandExecutor();
