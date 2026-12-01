@@ -161,7 +161,7 @@ public class MainTest {
   }
 
   @Test
-  void shouldPrintError_whenInvalidCommand() {
+  void shouldPrintError_whenCommandIsInvalid() {
     String cmd = "invalid";
     ProcessBuilder pb = new ProcessBuilder().command(processArgs);
     StringBuilder outputBuilder = new StringBuilder();
@@ -190,7 +190,7 @@ public class MainTest {
 
   @Test
   @DisabledOnOs(OS.WINDOWS)
-  void shouldBinPrintLocation_whenInPath_inUnix() {
+  void shouldPrintBinLocation_whenInPath_onUnix() {
     ProcessBuilder pb = new ProcessBuilder().command(processArgs);
     Map<String, String> env = pb.environment();
     env.put("PATH", "/usr/bin/cat" + ":" + env.get("PATH"));
@@ -216,6 +216,125 @@ public class MainTest {
       assertTrue(outputBuilder.toString().contains(expected), message);
     } catch (Exception e) {
       e.printStackTrace();
+    }
+  }
+
+  @Test
+  @DisabledOnOs(OS.WINDOWS)
+  void shouldChangeDirToHome_whenTildeIsEntered() {
+    ProcessBuilder pb = new ProcessBuilder().command(processArgs);
+    StringBuilder outputBuilder = new StringBuilder();
+    int c;
+
+    try {
+      Process proc = pb.start();
+      InputStreamReader reader = new InputStreamReader(proc.getInputStream());
+
+      try (OutputStream os = proc.getOutputStream()) {
+        os.write(("cd ~" + "\r").getBytes());
+        os.write(("pwd" + "\r").getBytes());
+        os.write(Chars.CTRL_D);
+      }
+
+      while ((c = reader.read()) != -1) {
+        outputBuilder.append((char) c);
+      }
+
+      String expected = System.getProperty("user.home");
+      String message = String.format("Expected working directory to be '%s', but was '%s'", expected, outputBuilder.toString());
+      assertTrue(outputBuilder.toString().contains(expected), message);
+    } catch (Exception ex) {
+      ex.printStackTrace();
+    }
+  }
+
+  @Test
+  @DisabledOnOs(OS.WINDOWS)
+  void shouldChangeDirToRoot() {
+    ProcessBuilder pb = new ProcessBuilder().command(processArgs);
+    StringBuilder outputBuilder = new StringBuilder();
+    int c;
+
+    try {
+      Process proc = pb.start();
+      InputStreamReader reader = new InputStreamReader(proc.getInputStream());
+
+      try (OutputStream os = proc.getOutputStream()) {
+        os.write(("cd /" + "\r").getBytes());
+        os.write(("pwd" + "\r").getBytes());
+        os.write(Chars.CTRL_D);
+      }
+
+      while ((c = reader.read()) != -1) {
+        outputBuilder.append((char) c);
+      }
+
+      String expected = "/";
+      String message = String.format("Expected current directory to be '%s', but was '%s'", expected, outputBuilder.toString());
+      assertTrue(outputBuilder.toString().contains(expected), message);
+    } catch (Exception ex) {
+      ex.printStackTrace();
+    }
+  }
+
+  @Test
+  @DisabledOnOs(OS.WINDOWS)
+  void shouldTestRelativeDirChange() {
+    ProcessBuilder pb = new ProcessBuilder().command(processArgs);
+    StringBuilder outputBuilder = new StringBuilder();
+    int c;
+
+    try {
+      Process proc = pb.start();
+      InputStreamReader reader = new InputStreamReader(proc.getInputStream());
+
+      try (OutputStream os = proc.getOutputStream()) {
+        os.write(("cd ~" + "\r").getBytes());
+        os.write(("cd ./Desktop" + "\r").getBytes());
+        os.write(("pwd" + "\r").getBytes());
+        os.write(Chars.CTRL_D);
+      }
+
+      while ((c = reader.read()) != -1) {
+        outputBuilder.append((char) c);
+      }
+
+      String expected = String.format("%s/Desktop", System.getProperty("user.home"));
+      String message = String.format("Expected current directory to be '%s', but was '%s'", expected, outputBuilder.toString());
+      assertTrue(outputBuilder.toString().contains(expected), message);
+    } catch (Exception ex) {
+      ex.printStackTrace();
+    }
+  }
+
+  @Test
+  @DisabledOnOs(OS.WINDOWS)
+  void shouldTestRelativeParentDirSyntax() {
+    ProcessBuilder pb = new ProcessBuilder().command(processArgs);
+    StringBuilder outputBuilder = new StringBuilder();
+    int c;
+
+    try {
+      Process proc = pb.start();
+      InputStreamReader reader = new InputStreamReader(proc.getInputStream());
+
+      try (OutputStream os = proc.getOutputStream()) {
+        os.write(("cd ~" + "\r").getBytes());
+        os.write(("cd ./Desktop" + "\r").getBytes());
+        os.write(("cd .." + "\r").getBytes());
+        os.write(("pwd" + "\r").getBytes());
+        os.write(Chars.CTRL_D);
+      }
+
+      while ((c = reader.read()) != -1) {
+        outputBuilder.append((char) c);
+      }
+
+      String expected = System.getProperty("user.home");
+      String message = String.format("Expected current directory to be '%s', but was '%s'", expected, outputBuilder.toString());
+      assertTrue(outputBuilder.toString().contains(expected), message);
+    } catch (Exception ex) {
+      ex.printStackTrace();
     }
   }
 }

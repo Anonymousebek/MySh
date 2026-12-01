@@ -5,7 +5,6 @@ import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -19,6 +18,10 @@ public final class Shell {
 
   public static Path getCwd() {
     return cwd;
+  }
+
+  public static void cd(Path nwd) {
+    cwd = nwd;
   }
 
   public static InputStream getIn() {
@@ -47,18 +50,11 @@ public final class Shell {
 
   public final static Map<String, Command> builtInCommands = new HashMap<>() {
     {
-      put("exit", (args) -> isOpen = false);
-      put("echo", (args) -> {
-        if (args.length == 1) {
-          out.print("\r\n");
-          return;
-        }
-
-        String content = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
-        out.println("\r" + content);
-      });
-      put("type", new TypeCommand());
-      put("pwd", (args) -> out.print("\r" + cwd + "\n"));
+      put("exit", BuiltinCommands::exit);
+      put("echo", BuiltinCommands::echo);
+      put("type", BuiltinCommands::type);
+      put("pwd", BuiltinCommands::pwd);
+      put("cd", BuiltinCommands::cd);
     }
   };
 
