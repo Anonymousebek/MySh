@@ -20,7 +20,7 @@ class Parser {
   }
 
   String[] parse(String input) {
-    StringBuilder arg = new StringBuilder();
+    StringBuilder sb = new StringBuilder();
     List<String> args = new ArrayList<>();
 
     for (int i = 0; i < input.length(); i++) {
@@ -28,24 +28,33 @@ class Parser {
 
       switch (mode) {
         case NORMAL_MODE:
-          if (c == ' ' || c == '\n' || c == '\r') {
-            args.add(arg.toString());
-            arg.setLength(0);
-          } else if (c == '\'') {
+          if (c == Chars.SPACE || c == Chars.LF || c == Chars.CR) {
+            args.add(sb.toString());
+            sb.setLength(0);
+          } else if (c == Chars.SINGLE_Q) {
             mode = Mode.STRONG_MODE;
-          } else if (c == '"') {
+          } else if (c == Chars.DOUBLE_Q) {
             mode = Mode.WEAK_MODE;
-          } else if (c == '\\') {
+          } else if (c == Chars.BACKSLASH) {
             mode = Mode.ESCAPE_MODE;
             backToMode = Mode.NORMAL_MODE;
           } else {
-            arg.append(c);
+            sb.append(c);
           }
           break;
         case STRONG_MODE:
+          if (c == Chars.SINGLE_Q) {
+            if (sb.length() == 0) {
+              args.add("");
+            }
+            mode = Mode.NORMAL_MODE;
+          } else {
+            sb.append(c);
+          }
+          break;
         case WEAK_MODE:
         case ESCAPE_MODE:
-          arg.append(c);
+          sb.append(c);
           mode = backToMode;
           backToMode = Mode.NORMAL_MODE;
           break;

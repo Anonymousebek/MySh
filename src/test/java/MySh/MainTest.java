@@ -337,4 +337,50 @@ public class MainTest {
       ex.printStackTrace();
     }
   }
+
+  @Test
+  void shouldPreserveSpaces_whenSingleQuotes() {
+      String[] cmds = {
+        "echo 'hello     world'\r",
+        "echo hello     world\r",
+        "echo 'hello''world'\r",
+        "echo hello''world\r",
+      };
+
+      String[] values = {
+        "hello     world",
+        "hello world",
+        "helloworld",
+        "helloworld",
+      };
+
+      for (int i = 0; i < cmds.length; i++) {
+        ProcessBuilder pb = new ProcessBuilder().command(processArgs);
+        StringBuilder sb = new StringBuilder();
+        int c;
+
+        String cmd = cmds[i];
+
+        try {
+          Process proc = pb.start();
+
+          try (OutputStream os = proc.getOutputStream()) {
+            os.write(cmd.getBytes());
+            os.write(Chars.CTRL_D);
+          }
+
+          InputStreamReader reader = new InputStreamReader(proc.getInputStream());
+
+          while ((c = reader.read()) != -1) {
+            sb.append((char) c);
+          }
+
+          String expected = values[i];
+          String message = String.format("Expected output to contain %s, but actual was %s", expected, sb.toString());
+          assertTrue(sb.toString().contains(expected), message);
+        } catch (Exception ex) {
+          ex.printStackTrace();
+        }
+    }
+  }
 }

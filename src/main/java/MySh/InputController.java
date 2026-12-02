@@ -39,7 +39,7 @@ class InputController {
           out.print("\b \b");
         }
         break;
-      case Chars.RETURN:
+      case Chars.CR:
         out.print("\r\n");
         sb.append('\n');
 
